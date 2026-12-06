@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRegistrationController;
@@ -84,5 +85,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/users/export.csv', [UserAdminController::class, 'exportCsv'])->name('users.export');
         Route::post('/users/{user}/block', [UserAdminController::class, 'block'])->name('users.block');
         Route::post('/users/{user}/unblock', [UserAdminController::class, 'unblock'])->name('users.unblock');
+
+        Route::get('/audit', [AuditLogController::class, 'index'])->name('audit.index');
     });
 });
