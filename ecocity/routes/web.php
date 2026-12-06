@@ -1,11 +1,14 @@
 <?php
 
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EventRegistrationController;
 use App\Http\Controllers\InviteController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicSiteController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\UserAdminController;
@@ -53,6 +56,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/profile/password', [ProfileController::class, 'showPasswordForm'])->name('profile.password');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
 
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.readAll');
+    Route::post('/notifications/{notificationId}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+
     Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
     Route::get('/teams/new', [TeamController::class, 'create'])->name('teams.create');
     Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
@@ -79,5 +86,11 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/users/export.csv', [UserAdminController::class, 'exportCsv'])->name('users.export');
         Route::post('/users/{user}/block', [UserAdminController::class, 'block'])->name('users.block');
         Route::post('/users/{user}/unblock', [UserAdminController::class, 'unblock'])->name('users.unblock');
+
+        Route::get('/audit', [AuditLogController::class, 'index'])->name('audit.index');
+
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/events/{event}.csv', [ReportController::class, 'exportEventCsv'])->name('reports.events.csv');
+        Route::get('/reports/events/{event}', [ReportController::class, 'showEvent'])->name('reports.events.show');
     });
 });
