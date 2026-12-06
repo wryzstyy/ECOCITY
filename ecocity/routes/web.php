@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\InviteController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\SeoController;
+use App\Http\Controllers\TeamController;
 use App\Http\Controllers\UserAdminController;
 use App\Http\Controllers\VolunteerApplicationAdminController;
 use App\Http\Controllers\VolunteerController;
@@ -14,6 +16,7 @@ Route::get('/about', [PublicSiteController::class, 'about'])->name('about');
 Route::get('/volunteer', [VolunteerController::class, 'index'])->name('volunteer.index');
 Route::post('/volunteer', [VolunteerController::class, 'store'])->middleware('guest')->name('volunteer.store');
 Route::get('/volunteer/thanks', [VolunteerController::class, 'thanks'])->name('volunteer.thanks');
+Route::get('/invite/{token}', [InviteController::class, 'show'])->name('invites.show');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 
@@ -31,6 +34,23 @@ Route::middleware('auth')->group(function (): void {
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/profile/password', [ProfileController::class, 'showPasswordForm'])->name('profile.password');
     Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password.update');
+
+    Route::get('/teams', [TeamController::class, 'index'])->name('teams.index');
+    Route::get('/teams/new', [TeamController::class, 'create'])->name('teams.create');
+    Route::post('/teams', [TeamController::class, 'store'])->name('teams.store');
+    Route::get('/teams/{team}', [TeamController::class, 'show'])->name('teams.show');
+    Route::get('/teams/{team}/edit', [TeamController::class, 'edit'])->name('teams.edit');
+    Route::put('/teams/{team}', [TeamController::class, 'update'])->name('teams.update');
+    Route::post('/teams/{team}/apply', [TeamController::class, 'apply'])->name('teams.apply');
+    Route::post('/teams/{team}/requests/{joinRequest}/withdraw', [TeamController::class, 'withdrawRequest'])->name('teams.requests.withdraw');
+    Route::post('/teams/{team}/requests/{joinRequest}/approve', [TeamController::class, 'approveRequest'])->name('teams.requests.approve');
+    Route::post('/teams/{team}/requests/{joinRequest}/reject', [TeamController::class, 'rejectRequest'])->name('teams.requests.reject');
+    Route::post('/teams/{team}/members/{member}/kick', [TeamController::class, 'kick'])->name('teams.kick');
+    Route::post('/teams/{team}/leave', [TeamController::class, 'leave'])->name('teams.leave');
+    Route::post('/teams/{team}/transfer-captaincy', [TeamController::class, 'transferCaptaincy'])->name('teams.transfer');
+    Route::post('/teams/{team}/invites', [InviteController::class, 'store'])->name('teams.invites.store');
+    Route::post('/teams/{team}/invites/{invitation}/revoke', [InviteController::class, 'revoke'])->name('teams.invites.revoke');
+    Route::post('/invite/{token}/accept', [InviteController::class, 'accept'])->name('invites.accept');
 
     Route::middleware('admin')->group(function (): void {
         Route::get('/applications', [VolunteerApplicationAdminController::class, 'index'])->name('applications.index');
