@@ -78,11 +78,11 @@ return new class extends Migration
             $table->foreignId('event_id')
                 ->constrained('events')
                 ->restrictOnDelete()
-                ->cascadeOnUpdate();
+                ->restrictOnUpdate();
             $table->foreignId('team_id')
                 ->constrained('teams')
                 ->restrictOnDelete()
-                ->cascadeOnUpdate();
+                ->restrictOnUpdate();
             $table->foreignId('registered_by')
                 ->nullable()
                 ->constrained('users')

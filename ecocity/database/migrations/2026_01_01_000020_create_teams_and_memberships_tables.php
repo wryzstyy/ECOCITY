@@ -30,11 +30,11 @@ return new class extends Migration
             $table->foreignId('team_id')
                 ->constrained('teams')
                 ->restrictOnDelete()
-                ->cascadeOnUpdate();
+                ->restrictOnUpdate();
             $table->foreignId('user_id')
                 ->constrained('users')
                 ->restrictOnDelete()
-                ->cascadeOnUpdate();
+                ->restrictOnUpdate();
             $table->boolean('is_captain')->default(false);
             $table->dateTime('joined_at');
             $table->dateTime('left_at')->nullable();
@@ -58,12 +58,12 @@ return new class extends Migration
             $table->id();
             $table->foreignId('team_id')
                 ->constrained('teams')
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
+                ->restrictOnDelete()
+                ->restrictOnUpdate();
             $table->foreignId('user_id')
                 ->constrained('users')
-                ->cascadeOnDelete()
-                ->cascadeOnUpdate();
+                ->restrictOnDelete()
+                ->restrictOnUpdate();
             $table->enum('status', ['pending', 'approved', 'rejected', 'withdrawn', 'cancelled'])
                 ->default('pending');
             $table->text('comment')->nullable();
