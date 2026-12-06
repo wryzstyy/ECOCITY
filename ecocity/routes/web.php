@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\InviteController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\SeoController;
@@ -15,6 +16,7 @@ Route::get('/about', [PublicSiteController::class, 'about'])->name('about');
 Route::get('/volunteer', [VolunteerController::class, 'index'])->name('volunteer.index');
 Route::post('/volunteer', [VolunteerController::class, 'store'])->middleware('guest')->name('volunteer.store');
 Route::get('/volunteer/thanks', [VolunteerController::class, 'thanks'])->name('volunteer.thanks');
+Route::get('/invite/{token}', [InviteController::class, 'show'])->name('invites.show');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 
@@ -46,6 +48,9 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/teams/{team}/members/{member}/kick', [TeamController::class, 'kick'])->name('teams.kick');
     Route::post('/teams/{team}/leave', [TeamController::class, 'leave'])->name('teams.leave');
     Route::post('/teams/{team}/transfer-captaincy', [TeamController::class, 'transferCaptaincy'])->name('teams.transfer');
+    Route::post('/teams/{team}/invites', [InviteController::class, 'store'])->name('teams.invites.store');
+    Route::post('/teams/{team}/invites/{invitation}/revoke', [InviteController::class, 'revoke'])->name('teams.invites.revoke');
+    Route::post('/invite/{token}/accept', [InviteController::class, 'accept'])->name('invites.accept');
 
     Route::middleware('admin')->group(function (): void {
         Route::get('/applications', [VolunteerApplicationAdminController::class, 'index'])->name('applications.index');
