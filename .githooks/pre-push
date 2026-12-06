@@ -1,0 +1,47 @@
+#!/usr/bin/env sh
+set -eu
+
+find_php() {
+    if command -v php >/dev/null 2>&1; then
+        command -v php
+        return 0
+    fi
+    for candidate in \
+        "/c/OSPanel/modules/PHP-8.4/php.exe" \
+        "/c/OSPanel/modules/PHP-8.3/php.exe" \
+        "/c/OSPanel/modules/PHP-8.2/php.exe" \
+        "/c/OSPanel/modules/PHP-8.5/php.exe"; do
+        if [ -x "$candidate" ]; then
+            echo "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
+SHOULD_TEST=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+    case "$remote_ref" in
+        refs/heads/main|refs/heads/develop)
+            SHOULD_TEST=1
+            ;;
+    esac
+done
+
+if [ "$SHOULD_TEST" -eq 0 ]; then
+    exit 0
+fi
+
+PHP_BIN="$(find_php || true)"
+if [ -z "$PHP_BIN" ]; then
+    echo "Ошибка pre-push: PHP не найден в PATH." >&2
+    exit 1
+fi
+
+echo "pre-push: запуск автоматических тестов php artisan test..."
+if ! (cd ecocity && "$PHP_BIN" artisan test); then
+    echo "Ошибка pre-push: тесты не пройдены. Отправка отклонена." >&2
+    exit 1
+fi
+
+exit 0

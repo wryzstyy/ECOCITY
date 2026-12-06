@@ -1,0 +1,122 @@
+#!/usr/bin/env sh
+set -eu
+
+find_php() {
+    if command -v php >/dev/null 2>&1; then
+        command -v php
+        return 0
+    fi
+    for candidate in \
+        "/c/OSPanel/modules/PHP-8.4/php.exe" \
+        "/c/OSPanel/modules/PHP-8.3/php.exe" \
+        "/c/OSPanel/modules/PHP-8.2/php.exe" \
+        "/c/OSPanel/modules/PHP-8.5/php.exe"; do
+        if [ -x "$candidate" ]; then
+            echo "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
+PHP_BIN="$(find_php || true)"
+if [ -z "$PHP_BIN" ]; then
+    echo "Ошибка pre-commit: PHP не найден в PATH." >&2
+    exit 1
+fi
+
+STAGED_FILES="$(git diff --cached --name-only --diff-filter=ACM)"
+if [ -z "$STAGED_FILES" ]; then
+    exit 0
+fi
+
+MAX_SIZE=1048576
+ERRORS=0
+PHP_FILES=""
+
+printf '%s\n' "$STAGED_FILES" | while IFS= read -r file; do
+    [ -z "$file" ] && continue
+
+    base="$(basename "$file")"
+    case "$base" in
+        .env|.env.*)
+            if [ "$base" != ".env.example" ]; then
+                echo "Ошибка pre-commit: запрещено добавлять файл окружения '$file'." >&2
+                exit 1
+            fi
+            ;;
+    esac
+
+    if [ -f "$file" ]; then
+        size="$(wc -c < "$file" | tr -d ' ')"
+        if [ "$size" -gt "$MAX_SIZE" ]; then
+            echo "Ошибка pre-commit: файл '$file' превышает лимит 1 МБ ($size байт)." >&2
+            exit 1
+        fi
+    fi
+done || exit 1
+
+TMP_PHP_LIST="$(mktemp)"
+trap 'rm -f "$TMP_PHP_LIST"' EXIT
+
+printf '%s\n' "$STAGED_FILES" | while IFS= read -r file; do
+    [ -z "$file" ] && continue
+    [ ! -f "$file" ] && continue
+
+    case "$file" in
+        *.php)
+            echo "$file" >> "$TMP_PHP_LIST"
+            ;;
+    esac
+done
+
+if [ -s "$TMP_PHP_LIST" ]; then
+    while IFS= read -r file; do
+        case "$file" in
+            *.blade.php)
+                ;;
+            *.php)
+                if ! "$PHP_BIN" -l "$file" >/dev/null 2>&1; then
+                    echo "Ошибка pre-commit: синтаксическая ошибка PHP в файле '$file':" >&2
+                    "$PHP_BIN" -l "$file" >&2 || true
+                    ERRORS=1
+                fi
+                ;;
+        esac
+
+        BAD_LINES="$(grep -nE '(^|[^A-Za-z0-9_>])(dd|dump|var_dump|ray)[[:space:]]*\(' "$file" || true)"
+        if [ -n "$BAD_LINES" ]; then
+            echo "Ошибка pre-commit: найден запрещённый отладочный вызов в файле '$file':" >&2
+            printf '%s\n' "$BAD_LINES" >&2
+            ERRORS=1
+        fi
+    done < "$TMP_PHP_LIST"
+
+    if [ "$ERRORS" -ne 0 ]; then
+        exit 1
+    fi
+
+    if [ -f "ecocity/vendor/bin/pint" ]; then
+        PINT_ARGS=""
+        while IFS= read -r file; do
+            case "$file" in
+                ecocity/*.blade.php)
+                    ;;
+                ecocity/*.php)
+                    rel="${file#ecocity/}"
+                    PINT_ARGS="$PINT_ARGS $rel"
+                    ;;
+            esac
+        done < "$TMP_PHP_LIST"
+
+        if [ -n "$PINT_ARGS" ]; then
+            # shellcheck disable=SC2086
+            if ! (cd ecocity && "$PHP_BIN" vendor/bin/pint --test $PINT_ARGS); then
+                echo "Ошибка pre-commit: стиль кода не соответствует Laravel Pint. Запустите vendor/bin/pint." >&2
+                exit 1
+            fi
+        fi
+    fi
+fi
+
+exit 0

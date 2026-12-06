@@ -1,0 +1,63 @@
+#!/usr/bin/env sh
+set -eu
+
+MSG_FILE="$1"
+FIRST_LINE="$(head -n 1 "$MSG_FILE" | tr -d '\r')"
+
+# Пропускаем merge- и revert-коммиты
+case "$FIRST_LINE" in
+    "Merge "*|"Revert "*)
+        exit 0
+        ;;
+esac
+
+find_php() {
+    if command -v php >/dev/null 2>&1; then
+        command -v php
+        return 0
+    fi
+    for candidate in \
+        "/c/OSPanel/modules/PHP-8.4/php.exe" \
+        "/c/OSPanel/modules/PHP-8.3/php.exe" \
+        "/c/OSPanel/modules/PHP-8.2/php.exe" \
+        "/c/OSPanel/modules/PHP-8.5/php.exe"; do
+        if [ -x "$candidate" ]; then
+            echo "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
+PHP_BIN="$(find_php || true)"
+if [ -n "$PHP_BIN" ]; then
+    "$PHP_BIN" -r '
+        $line = rtrim(file($argv[1])[0] ?? "", "\r\n");
+        $forbidden = ["fix", "update", "wip", "123", "правки", "final", "final2"];
+        if (in_array(mb_strtolower(trim($line)), $forbidden, true)) {
+            fwrite(STDERR, "Ошибка commit-msg: запрещённое сообщение коммита \"$line\".\n");
+            exit(1);
+        }
+        $len = mb_strlen($line, "UTF-8");
+        if ($len > 72) {
+            fwrite(STDERR, "Ошибка commit-msg: длина первой строки ($len) превышает 72 символа.\n");
+            exit(1);
+        }
+        if (str_ends_with($line, ".")) {
+            fwrite(STDERR, "Ошибка commit-msg: первая строка не должна заканчиваться точкой.\n");
+            exit(1);
+        }
+        $pattern = "/^(feat|fix|test|refactor|docs|style|perf|chore|build)\((auth|teams|invites|events|registrations|waitlist|notifications|audit|reports|db|site)\)!?: [^\s].+$/u";
+        if (!preg_match($pattern, $line)) {
+            fwrite(STDERR, "Ошибка commit-msg: сообщение должно соответствовать Conventional Commits:\n");
+            fwrite(STDERR, "  <тип>(<область>): <описание>\n");
+            fwrite(STDERR, "  Типы: feat, fix, test, refactor, docs, style, perf, chore, build\n");
+            fwrite(STDERR, "  Области: auth, teams, invites, events, registrations, waitlist, notifications, audit, reports, db, site\n");
+            exit(1);
+        }
+    ' "$MSG_FILE"
+    exit $?
+fi
+
+echo "Ошибка commit-msg: PHP не найден для проверки формата сообщения." >&2
+exit 1

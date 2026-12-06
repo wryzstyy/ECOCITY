@@ -1,0 +1,53 @@
+# Dependencies
+/ecocity/vendor/
+/ecocity/node_modules/
+vendor/
+node_modules/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+/ecocity/.env
+/ecocity/.env.*
+!/ecocity/.env.example
+
+# Laravel logs, cache & storage
+/ecocity/storage/logs/*
+!/ecocity/storage/logs/.gitignore
+/ecocity/storage/framework/cache/*
+!/ecocity/storage/framework/cache/.gitignore
+/ecocity/storage/framework/cache/data/*
+!/ecocity/storage/framework/cache/data/.gitignore
+/ecocity/storage/framework/sessions/*
+!/ecocity/storage/framework/sessions/.gitignore
+/ecocity/storage/framework/testing/*
+!/ecocity/storage/framework/testing/.gitignore
+/ecocity/storage/framework/views/*
+!/ecocity/storage/framework/views/.gitignore
+/ecocity/storage/app/public/events/*
+!/ecocity/storage/app/public/events/.gitignore
+/ecocity/storage/app/private/*
+!/ecocity/storage/app/private/.gitignore
+/ecocity/public/storage
+/ecocity/public/build
+/ecocity/public/hot
+/ecocity/bootstrap/cache/*.php
+/ecocity/database/*.sqlite
+/ecocity/database/*.sqlite-journal
+
+# IDE & OS files
+.idea/
+.vscode/
+*.sublime-*
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+
+# Testing & build artifacts
+/ecocity/.phpunit.result.cache
+/ecocity/storage/*.key
+*.bundle
