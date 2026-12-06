@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Exceptions;
+
+use RuntimeException;
+
+class DomainException extends RuntimeException
+{
+    public function __construct(
+        string $message,
+        public readonly ?string $field = null,
+        public readonly int $statusCode = 422,
+    ) {
+        parent::__construct($message);
+    }
+}
