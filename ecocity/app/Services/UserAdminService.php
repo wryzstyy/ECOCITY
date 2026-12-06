@@ -7,6 +7,7 @@ use App\Enums\MembershipLeaveReason;
 use App\Enums\RegistrationStatus;
 use App\Enums\TeamJoinRequestStatus;
 use App\Exceptions\DomainException;
+use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\EventRegistrationParticipant;
 use App\Models\Team;
@@ -23,6 +24,7 @@ class UserAdminService
 {
     public function __construct(
         private readonly AuditService $auditService,
+        private readonly WaitlistService $waitlistService,
     ) {}
 
     /**
@@ -162,11 +164,18 @@ class UserAdminService
         $activeRegs = EventRegistration::query()
             ->where('team_id', $team->id)
             ->whereIn('status', [RegistrationStatus::Confirmed->value, RegistrationStatus::Waitlisted->value])
-            ->with('event')
+            ->orderBy('event_id')
+            ->lockForUpdate()
             ->get();
 
+        $eventIds = $activeRegs->pluck('event_id')->unique()->sort()->values()->all();
+        $lockedEvents = empty($eventIds)
+            ? collect()
+            : Event::query()->whereIn('id', $eventIds)->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+
         foreach ($activeRegs as $reg) {
-            $event = $reg->event;
+            /** @var Event|null $event */
+            $event = $lockedEvents->get($reg->event_id);
             if ($event === null) {
                 continue;
             }
@@ -180,11 +189,18 @@ class UserAdminService
 
         if ($isSoleMember) {
             foreach ($activeRegs as $reg) {
-                if ($reg->event !== null && $reg->event->status === EventStatus::RegistrationOpen) {
+                /** @var Event|null $event */
+                $event = $lockedEvents->get($reg->event_id);
+                if ($event !== null && $event->status === EventStatus::RegistrationOpen) {
+                    $wasConfirmed = $reg->status === RegistrationStatus::Confirmed;
                     $reg->status = RegistrationStatus::CancelledByTeam;
                     $reg->cancelled_at = now();
                     $reg->save();
                     EventRegistrationParticipant::query()->where('event_registration_id', $reg->id)->delete();
+
+                    if ($wasConfirmed) {
+                        $this->waitlistService->processLockedEvent($event);
+                    }
                 }
             }
 
@@ -219,8 +235,10 @@ class UserAdminService
         $minTeamSize = (int) config('ecocity.min_team_size', 2);
 
         foreach ($activeRegs as $reg) {
-            if ($reg->event !== null
-                && $reg->event->status === EventStatus::RegistrationOpen
+            /** @var Event|null $event */
+            $event = $lockedEvents->get($reg->event_id);
+            if ($event !== null
+                && $event->status === EventStatus::RegistrationOpen
                 && $reg->status === RegistrationStatus::Confirmed
                 && $newCount < $minTeamSize) {
                 throw new DomainException(
@@ -234,7 +252,9 @@ class UserAdminService
         $membership->save();
 
         foreach ($activeRegs as $reg) {
-            if ($reg->event === null || $reg->event->status !== EventStatus::RegistrationOpen) {
+            /** @var Event|null $event */
+            $event = $lockedEvents->get($reg->event_id);
+            if ($event === null || $event->status !== EventStatus::RegistrationOpen) {
                 continue;
             }
 
@@ -245,9 +265,13 @@ class UserAdminService
                     ->delete();
                 $reg->participants_count = $newCount;
                 $reg->save();
+
+                $this->waitlistService->processLockedEvent($event);
             } elseif ($reg->status === RegistrationStatus::Waitlisted) {
                 $reg->participants_count = $newCount;
                 $reg->save();
+
+                $this->waitlistService->processLockedEvent($event);
             }
         }
     }
