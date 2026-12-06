@@ -8,6 +8,7 @@ use App\Http\Controllers\InviteController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicSiteController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TeamController;
 use App\Http\Controllers\UserAdminController;
@@ -87,5 +88,9 @@ Route::middleware('auth')->group(function (): void {
         Route::post('/users/{user}/unblock', [UserAdminController::class, 'unblock'])->name('users.unblock');
 
         Route::get('/audit', [AuditLogController::class, 'index'])->name('audit.index');
+
+        Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('/reports/events/{event}.csv', [ReportController::class, 'exportEventCsv'])->name('reports.events.csv');
+        Route::get('/reports/events/{event}', [ReportController::class, 'showEvent'])->name('reports.events.show');
     });
 });
